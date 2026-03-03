@@ -9,7 +9,7 @@ import ProtectedRoute from './components/ProtectedRoute.jsx';
 import Tracker from "./components/Tracker";
 import PrivateRoute from './components/PrivateRoute.jsx';
 import MovieDetails from './components/MovieDetails.jsx';
-import MoviesPage from './components/Moviespage.jsx';
+import MoviesPage from './components/MoviesPage.jsx';
 import Shows from './components/Shows.jsx';
 import ShowDetails from './components/ShowDetails.jsx';
 import Subscription from './components/Subscription.jsx';
