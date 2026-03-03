@@ -15,14 +15,6 @@ const Subscriptions = () => {
     notes: "",
   });
 
-  /* ------------------ FRONTEND-ONLY OFFERS ------------------ */
-  const platformOffers = {
-    Netflix: ["Flat 20% off for new users", "₹50 cashback via UPI"],
-    "Amazon Prime": ["3 months for ₹399", "Free delivery benefits"],
-    "Disney+": ["Student discount available", "Bundle with Hotstar Sports"],
-    JioCinema: ["₹29 Plan available", "IPL Season Pass discount"],
-  };
-
   /* ------------------ PLATFORM COLORS ------------------ */
   const platformColors = {
     Netflix: "from-red-600 to-red-800",
@@ -31,13 +23,29 @@ const Subscriptions = () => {
     JioCinema: "from-purple-600 to-purple-800",
   };
 
-  /* ------------------ FETCH SUBSCRIPTIONS ------------------ */
+  /* ------------------ DATE VALIDATION ------------------ */
+  const validateDate = (date) => {
+    const today = new Date();
+    const selectedDate = new Date(date);
+
+    today.setHours(0, 0, 0, 0);
+    selectedDate.setHours(0, 0, 0, 0);
+
+    return selectedDate >= today;
+  };
+
+  /* ------------------ FETCH ------------------ */
   const fetchSubs = async () => {
     try {
       const token = localStorage.getItem("token");
-      const res = await axios.get("http://localhost:5000/api/subscriptions", {
-        headers: { authorization: token },
-      });
+
+      const res = await axios.get(
+        "http://localhost:5000/api/subscriptions",
+        {
+          headers: { authorization: token },
+        }
+      );
+
       setSubs(res.data);
     } catch {
       toast.error("Failed to load subscriptions");
@@ -48,15 +56,20 @@ const Subscriptions = () => {
     fetchSubs();
   }, []);
 
-  /* ------------------ DELETE SUB ------------------ */
+  /* ------------------ DELETE ------------------ */
   const deleteSub = async (id) => {
     if (!window.confirm("Delete subscription?")) return;
 
     try {
       const token = localStorage.getItem("token");
-      await axios.delete(`http://localhost:5000/api/subscriptions/${id}`, {
-        headers: { authorization: token },
-      });
+
+      await axios.delete(
+        `http://localhost:5000/api/subscriptions/${id}`,
+        {
+          headers: { authorization: token },
+        }
+      );
+
       toast.success("Subscription deleted");
       fetchSubs();
     } catch {
@@ -64,16 +77,38 @@ const Subscriptions = () => {
     }
   };
 
-  /* ------------------ ADD SUB ------------------ */
+  /* ------------------ ADD SUBSCRIPTION ------------------ */
   const addSubscription = async () => {
+    if (!formData.platform || !formData.amount || !formData.renewalDate) {
+      toast.error("Please fill all required fields");
+      return;
+    }
+
+    const year = formData.renewalDate.split("-")[0];
+
+    if (year.length !== 4) {
+      toast.error("Year must be exactly 4 digits");
+      return;
+    }
+
+    if (!validateDate(formData.renewalDate)) {
+      toast.error("Renewal date cannot be in the past");
+      return;
+    }
+
     try {
       const token = localStorage.getItem("token");
 
-      await axios.post("http://localhost:5000/api/subscriptions", formData, {
-        headers: { authorization: token },
-      });
+      await axios.post(
+        "http://localhost:5000/api/subscriptions",
+        formData,
+        {
+          headers: { authorization: token },
+        }
+      );
 
-      toast.success("Subscription added");
+      toast.success("Subscription added successfully 🎉");
+
       setShowModal(false);
 
       setFormData({
@@ -90,7 +125,6 @@ const Subscriptions = () => {
     }
   };
 
-  /* ------------------ UI ------------------ */
   return (
     <div className="pt-28 px-10 pb-14 min-h-screen text-white bg-black">
 
@@ -110,7 +144,8 @@ const Subscriptions = () => {
       <div className="grid md:grid-cols-3 gap-8">
         {subs.map((item) => {
           const daysLeft = Math.ceil(
-            (new Date(item.renewalDate) - new Date()) / (1000 * 60 * 60 * 24)
+            (new Date(item.renewalDate) - new Date()) /
+              (1000 * 60 * 60 * 24)
           );
 
           return (
@@ -120,7 +155,6 @@ const Subscriptions = () => {
                 platformColors[item.platform] || "from-gray-700 to-gray-900"
               }`}
             >
-              {/* HEADER */}
               <div className="flex justify-between">
                 <h2 className="text-2xl font-bold">{item.platform}</h2>
 
@@ -132,48 +166,37 @@ const Subscriptions = () => {
                 </button>
               </div>
 
-              {/* AMOUNT */}
-              <p className="mt-2 text-lg font-semibold">₹{item.amount}/month</p>
+              <p className="mt-2 text-lg font-semibold">
+                ₹{item.amount}/month
+              </p>
 
-              {/* RENEWAL */}
               <div className="flex items-center gap-2 mt-3 text-sm opacity-90">
                 <CalendarDays size={16} />
                 <p>
-                  Renews on:{" "}
+                  Renews on{" "}
                   <span className="font-semibold">
                     {new Date(item.renewalDate).toLocaleDateString()}
                   </span>
                 </p>
               </div>
 
-              {/* COUNTDOWN */}
               <div className="flex items-center gap-2 mt-2 text-sm">
                 <Clock size={16} />
-                <p>
-                  {daysLeft > 0 ? (
-                    <span className="text-yellow-300 font-semibold">
-                      {daysLeft} days left
-                    </span>
-                  ) : (
-                    <span className="text-red-300 font-semibold">Expired</span>
-                  )}
-                </p>
+                {daysLeft > 3 ? (
+                  <span className="text-yellow-300 font-semibold">
+                    {daysLeft} days left
+                  </span>
+                ) : daysLeft > 0 ? (
+                  <span className="text-orange-400 font-semibold animate-pulse">
+                    ⚠ {daysLeft} days left
+                  </span>
+                ) : (
+                  <span className="text-red-300 font-semibold">
+                    Expired
+                  </span>
+                )}
               </div>
 
-              {/* OFFERS */}
-              <div className="mt-4">
-                <h3 className="font-semibold mb-2">Offers</h3>
-                {platformOffers[item.platform]?.map((offer, index) => (
-                  <p
-                    key={index}
-                    className="text-sm bg-white/20 px-2 py-1 rounded-md mb-1"
-                  >
-                    🎁 {offer}
-                  </p>
-                ))}
-              </div>
-
-              {/* NOTES */}
               {item.notes && (
                 <p className="mt-4 text-sm italic opacity-90">
                   Note: {item.notes}
@@ -184,12 +207,14 @@ const Subscriptions = () => {
         })}
       </div>
 
-      {/* ---------------- MODAL ---------------- */}
+      {/* MODAL */}
       {showModal && (
         <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-50">
           <div className="bg-[#111] p-6 w-[380px] rounded-xl shadow-2xl">
 
-            <h2 className="text-xl font-bold mb-4">Add Subscription</h2>
+            <h2 className="text-xl font-bold mb-4">
+              Add Subscription
+            </h2>
 
             <select
               className="w-full mb-3 p-2 bg-black border border-white/20 rounded"
@@ -215,12 +240,22 @@ const Subscriptions = () => {
               className="w-full mb-3 p-2 bg-black border border-white/20 rounded"
             />
 
+            {/* DATE INPUT WITH STRICT YEAR CONTROL */}
             <input
               type="date"
+              min={new Date().toISOString().split("T")[0]}
               value={formData.renewalDate}
-              onChange={(e) =>
-                setFormData({ ...formData, renewalDate: e.target.value })
-              }
+              onChange={(e) => {
+                const value = e.target.value;
+                const year = value.split("-")[0];
+
+                if (year.length > 4) {
+                  toast.error("Year must be 4 digits only");
+                  return;
+                }
+
+                setFormData({ ...formData, renewalDate: value });
+              }}
               className="w-full mb-3 p-2 bg-black border border-white/20 rounded"
             />
 
@@ -233,7 +268,6 @@ const Subscriptions = () => {
               className="w-full mb-4 p-2 bg-black border border-white/20 rounded"
             />
 
-            {/* BUTTONS */}
             <div className="flex justify-end gap-3">
               <button
                 onClick={() => setShowModal(false)}
@@ -241,6 +275,7 @@ const Subscriptions = () => {
               >
                 Cancel
               </button>
+
               <button
                 onClick={addSubscription}
                 className="bg-red-600 px-4 py-2 rounded font-semibold"
@@ -248,10 +283,10 @@ const Subscriptions = () => {
                 Add
               </button>
             </div>
+
           </div>
         </div>
       )}
-
     </div>
   );
 };

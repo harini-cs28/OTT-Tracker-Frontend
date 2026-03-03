@@ -73,7 +73,7 @@ const ShowDetails = () => {
       );
 
       toast.success("Episode updated 🎉");
-      navigate("/tracker");
+      navigate("/shows");
     } catch (err) {
       console.error(err);
       toast.error("Update failed");

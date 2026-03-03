@@ -13,6 +13,7 @@ import MoviesPage from './components/Moviespage.jsx';
 import Shows from './components/Shows.jsx';
 import ShowDetails from './components/ShowDetails.jsx';
 import Subscription from './components/Subscription.jsx';
+import MyProfile from './components/Myprofile.jsx';
 
 
 createRoot(document.getElementById('root')).render(
@@ -29,6 +30,7 @@ createRoot(document.getElementById('root')).render(
           <Route path="shows" element={<Shows />} />
           <Route path="/show/:id" element={<ShowDetails />} />
           <Route path="/subscriptions" element={<Subscription />} />
+          <Route path="/profile" element={<MyProfile />} />
         </Routes>
       </BrowserRouter> 
     </>

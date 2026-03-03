@@ -18,7 +18,7 @@ const MoviesPage = () => {
     status: "planned",
   });
 
-  const [preview, setPreview] = useState(null); // Poster preview
+  const [preview, setPreview] = useState(null);
 
   const navigate = useNavigate();
 
@@ -70,8 +70,15 @@ const MoviesPage = () => {
 
   /* ================= FILTER LOGIC ================= */
   const filteredMovies = movies.filter((m) => {
-    const matchesSearch = m.title.toLowerCase().includes(search.toLowerCase());
-    const matchesFilter = filter === "all" || m.status === filter;
+    const matchesSearch = m.title
+      .toLowerCase()
+      .includes(search.toLowerCase());
+
+    const matchesFilter =
+      filter === "all"
+        ? m.status !== "watching" // completely ignore watching
+        : m.status === filter;
+
     return matchesSearch && matchesFilter;
   });
 
@@ -92,10 +99,10 @@ const MoviesPage = () => {
         </button>
       </div>
 
-      {/* ------------ SEARCH + FILTER BAR ------------ */}
+      {/* ------------ SEARCH + FILTER ------------ */}
       <div className="flex flex-wrap gap-4 items-center mb-10 bg-[#0f0f0f]/80 backdrop-blur-xl p-4 rounded-xl border border-white/10 shadow-lg">
 
-        {/* SEARCH BAR */}
+        {/* SEARCH */}
         <div className="flex items-center bg-black/60 border border-white/20 px-3 py-2 rounded-md flex-1">
           <Search className="opacity-60 mr-2" size={18} />
           <input
@@ -107,9 +114,9 @@ const MoviesPage = () => {
           />
         </div>
 
-        {/* FILTER TAGS */}
+        {/* FILTER BUTTONS */}
         <div className="flex gap-3">
-          {["all", "planned", "watching", "completed"].map((tab) => (
+          {["all", "planned", "completed"].map((tab) => (
             <button
               key={tab}
               onClick={() => setFilter(tab)}
@@ -141,11 +148,11 @@ const MoviesPage = () => {
               }
             >
               {/* POSTER */}
-              <div className="aspect-[12/14] flex-center bg-black overflow-hidden">
+              <div className="aspect-[12/14] bg-black overflow-hidden">
                 <img
                   src={movie.image}
                   alt={movie.title}
-                  className="max-h-full max-w-full object-contain transition duration-300 group-hover:scale-110"
+                  className="w-full h-full object-cover transition duration-300 group-hover:scale-105"
                 />
               </div>
 
@@ -158,8 +165,6 @@ const MoviesPage = () => {
                   className={`inline-block mt-2 text-xs px-3 py-1 rounded-full capitalize ${
                     movie.status === "completed"
                       ? "bg-green-600/30 text-green-300"
-                      : movie.status === "watching"
-                      ? "bg-yellow-600/30 text-yellow-300"
                       : "bg-blue-600/30 text-blue-300"
                   }`}
                 >
@@ -176,7 +181,6 @@ const MoviesPage = () => {
         <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-50 backdrop-blur-md">
           <div className="bg-[#111] p-6 rounded-xl w-[380px] shadow-xl border border-white/10 relative">
 
-            {/* CLOSE BUTTON */}
             <button
               onClick={() => {
                 setShowModal(false);
@@ -189,18 +193,16 @@ const MoviesPage = () => {
 
             <h2 className="text-xl font-semibold mb-4">Add New Movie</h2>
 
-            {/* Poster Preview */}
             {preview && (
               <div className="mb-4 flex justify-center">
                 <img
                   src={preview}
-                  alt="poster preview"
+                  alt="preview"
                   className="h-40 rounded-lg border border-white/20 shadow-md"
                 />
               </div>
             )}
 
-            {/* Form Fields */}
             <input
               placeholder="Title"
               value={formData.title}
@@ -217,7 +219,7 @@ const MoviesPage = () => {
               }
               className="w-full mb-3 p-2 bg-black border border-white/20 rounded"
             >
-              <option>Select Platform</option>
+              <option value="">Select Platform</option>
               <option>Netflix</option>
               <option>Amazon Prime</option>
               <option>Disney+</option>
@@ -232,18 +234,8 @@ const MoviesPage = () => {
               className="w-full mb-3 p-2 bg-black border border-white/20 rounded"
             >
               <option value="planned">Planned</option>
-              <option value="watching">Watching</option>
               <option value="completed">Completed</option>
             </select>
-
-            <input
-              placeholder="Episode"
-              value={formData.episode}
-              onChange={(e) =>
-                setFormData({ ...formData, episode: e.target.value })
-              }
-              className="w-full mb-3 p-2 bg-black border border-white/20 rounded"
-            />
 
             <input
               placeholder="Poster Image URL"
@@ -261,6 +253,7 @@ const MoviesPage = () => {
             >
               Add Movie
             </button>
+
           </div>
         </div>
       )}
