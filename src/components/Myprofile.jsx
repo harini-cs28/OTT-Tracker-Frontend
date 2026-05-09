@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
-import axios from "axios";
+import api from "../api/axios";
+
 import { toast } from "react-toastify";
 import { User, Trophy, Film, Tv, CreditCard } from "lucide-react";
 
@@ -7,6 +8,7 @@ const Myprofile = () => {
   const [movies, setMovies] = useState([]);
   const [shows, setShows] = useState([]);
   const [subs, setSubs] = useState([]);
+  const [progress, setProgress] = useState([]);
 
   const user = JSON.parse(localStorage.getItem("user"));
 
@@ -16,15 +18,9 @@ const Myprofile = () => {
       const token = localStorage.getItem("token");
 
       const [m, s, sub] = await Promise.all([
-        axios.get("http://localhost:5000/api/movies", {
-          headers: { authorization: token },
-        }),
-        axios.get("http://localhost:5000/api/shows", {
-          headers: { authorization: token },
-        }),
-        axios.get("http://localhost:5000/api/subscriptions", {
-          headers: { authorization: token },
-        }),
+        api.get("/movies"),
+        api.get("/shows"),
+        api.get("/subscriptions"),
       ]);
 
       setMovies(m.data);
@@ -35,15 +31,34 @@ const Myprofile = () => {
     }
   };
 
+  const fetchProgress = async () => {
+    try {
+      const token = localStorage.getItem("token");
+      const res = await api.get("/progress");
+      setProgress(res.data || []);
+    } catch {
+      setProgress([]);
+    }
+  };
+
   useEffect(() => {
-    fetchData();
+    const run = async () => {
+      await Promise.all([fetchData(), fetchProgress()]);
+    };
+    run();
   }, []);
+
 
   /* ================= CALCULATIONS ================= */
   const totalMovies = movies.length;
   const totalShows = shows.length;
-  const completedMovies = movies.filter(m => m.status === "completed").length;
-  const completedShows = shows.filter(s => s.status === "completed").length;
+
+  const completedMovies = progress.filter(
+    (p) => p.contentType === "movie" && p.status === "completed"
+  ).length;
+  const completedShows = progress.filter(
+    (p) => p.contentType === "show" && p.status === "completed"
+  ).length;
 
   const totalSpending = subs.reduce((acc, s) => acc + Number(s.amount), 0);
 
@@ -56,14 +71,12 @@ const Myprofile = () => {
 
   return (
     <div className="pt-28 px-10 pb-20 min-h-screen bg-black text-white">
-
       {/* HEADER */}
       <h1 className="text-3xl font-bold mb-10">My Profile</h1>
 
       {/* PROFILE CARD */}
       <div className="bg-[#111] p-6 rounded-xl border border-white/10 shadow-lg mb-10">
         <div className="flex items-center gap-6">
-
           <div className="bg-red-600 p-5 rounded-full">
             <User size={40} />
           </div>
@@ -72,13 +85,11 @@ const Myprofile = () => {
             <h2 className="text-2xl font-bold">{user?.name || "User"}</h2>
             <p className="text-gray-400">{user?.email}</p>
           </div>
-
         </div>
       </div>
 
       {/* STATS GRID */}
       <div className="grid md:grid-cols-3 gap-6 mb-10">
-
         <div className="bg-[#111] p-6 rounded-xl border border-white/10">
           <Film size={28} className="mb-3 text-red-500" />
           <h3 className="text-xl font-semibold">Movies</h3>
@@ -96,7 +107,6 @@ const Myprofile = () => {
           <h3 className="text-xl font-semibold">Monthly Spending</h3>
           <p className="text-3xl font-bold mt-2">₹{totalSpending}</p>
         </div>
-
       </div>
 
       {/* BADGES */}
@@ -121,9 +131,9 @@ const Myprofile = () => {
           </div>
         )}
       </div>
-
     </div>
   );
 };
 
 export default Myprofile;
+

@@ -2,7 +2,7 @@ import React, { useState, useEffect } from "react";
 import { Bell, User, Search } from "lucide-react";
 import Dashboard from "./Dashboard";
 import { useNavigate } from "react-router-dom";
-import axios from "axios";
+import api from "../api/axios";
 
 const Tracker = () => {
   const navigate = useNavigate();
@@ -20,45 +20,31 @@ const Tracker = () => {
      🔔 FETCH NOTIFICATIONS
      ===================================================== */
   const fetchNotifications = async () => {
-    try {
-      const token = localStorage.getItem("token");
+    const token = localStorage.getItem("token");
 
-      const [moviesRes, showsRes, subsRes] = await Promise.all([
-        axios.get("http://localhost:5000/api/movies", {
-          headers: { authorization: token },
-        }),
-        axios.get("http://localhost:5000/api/shows", {
-          headers: { authorization: token },
-        }),
-        axios.get("http://localhost:5000/api/subscriptions", {
-          headers: { authorization: token },
-        }),
-      ]);
+    const [progressRes, subsRes] = await Promise.all([
+      api.get("/progress"),
+      api.get("/subscriptions"),
+    ]);
 
-      const movies = moviesRes.data;
-      const shows = showsRes.data;
-      const subs = subsRes.data;
+    const progress = progressRes.data || [];
+    const subs = subsRes.data;
 
-      const list = [];
+    const list = [];
 
-      // Continue watching reminders
-      movies
-        .filter((m) => m.status === "watching")
-        .forEach((m) =>
+
+
+      // Continue watching reminders (UserProgress-based)
+      progress
+        .filter((p) => p.status === "watching")
+        .forEach((p) =>
           list.push({
-            type: "Movie",
-            message: `Continue watching: ${m.title}`,
+            type: p.contentType === "movie" ? "Movie" : "Show",
+            message: `Continue watching: ${p.contentType} ${p.contentId}`,
           })
         );
 
-      shows
-        .filter((s) => s.status === "watching")
-        .forEach((s) =>
-          list.push({
-            type: "Show",
-            message: `Continue watching: ${s.title}`,
-          })
-        );
+
 
       // Subscription reminders
       subs.forEach((sub) => {
@@ -80,14 +66,16 @@ const Tracker = () => {
       });
 
       setNotifications(list);
-    } catch (err) {
-      console.log("Notification Fetch Error");
-    }
   };
 
   useEffect(() => {
-    fetchNotifications();
+    const run = async () => {
+      await fetchNotifications();
+    };
+    run();
   }, []);
+
+
 
   /* =====================================================
      🔎 LIVE SEARCH
@@ -100,19 +88,11 @@ const Tracker = () => {
       return;
     }
 
-    const token = localStorage.getItem("token");
-
     try {
       const [m, s, p] = await Promise.all([
-        axios.get("http://localhost:5000/api/movies", {
-          headers: { authorization: token },
-        }),
-        axios.get("http://localhost:5000/api/shows", {
-          headers: { authorization: token },
-        }),
-        axios.get("http://localhost:5000/api/subscriptions", {
-          headers: { authorization: token },
-        }),
+        api.get("/movies"),
+        api.get("/shows"),
+        api.get("/subscriptions"),
       ]);
 
       const items = [
@@ -170,7 +150,7 @@ const Tracker = () => {
             Movies
           </button>
 
-          <button onClick={() => navigate("/shows")} className="hover:text-white">
+          <button onClick={() => navigate("/dashboard")} className="hover:text-white">
             Shows
           </button>
 
@@ -274,7 +254,7 @@ const Tracker = () => {
               </button>
 
               <button
-                onClick={() => navigate("/tracker")}
+                onClick={() => navigate("/dashboard")}
                 className="w-full text-left px-4 py-2 hover:bg-red-600 transition"
               >
                 My Dashboard

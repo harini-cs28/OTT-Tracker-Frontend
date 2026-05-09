@@ -22,7 +22,13 @@ const Login = () => {
       localStorage.setItem("user", JSON.stringify(res.data.user));
 
       toast.success("Login Successful 🎉");
-      navigate("/tracker");
+
+      // Redirect based on role
+      if (res.data.user.role === "admin") {
+        navigate("/admin/dashboard");
+      } else {
+        navigate("/dashboard");
+      }
 
     } catch (err) {
       toast.error(

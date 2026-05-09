@@ -55,7 +55,8 @@ const Home = () => {
         {/* BUTTON WRAPPER → Prevents stretch */}
         <div className="inline-block">
           <button
-            onClick={() => navigate("/tracker")}
+            onClick={() => navigate("/dashboard")}
+
             className="flex items-center gap-3 bg-red-600 hover:bg-red-700 px-6 py-3 rounded-full text-lg font-semibold shadow-md transition-all duration-200 active:scale-95"
           >
             <Play size={20} />
